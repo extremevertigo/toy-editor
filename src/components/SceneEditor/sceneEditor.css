@@ -125,6 +125,7 @@
     overflow-x: auto;
     overflow-y: hidden;
     position: relative;
+    scrollbar-width: thin;
 }
 
 /* Timeline Ruler Container - Sticky at top */
