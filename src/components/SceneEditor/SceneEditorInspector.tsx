@@ -36,6 +36,9 @@ const SceneEditorInspector: React.FC = () => {
         fileInputRef.current?.click();
     };
 
+    const [textValue, setTextValue] = useState('Your text here');
+    const [textPosition, setTextPosition] = useState<'top-left' | 'top-center' | 'top-right' | 'center-left' | 'center' | 'center-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'>('center');
+
     return (
         <div className="h-full flex flex-col bg-white">
             {/* Header with Tabs */}
@@ -95,9 +98,52 @@ const SceneEditorInspector: React.FC = () => {
                         </div>
                     </div>
                 ) : (
-                    <div className="text-center text-filmforge-text-secondary mt-8">
-                        <p className="text-xs opacity-60">
-                            {activeTab} tools will appear here
+                    <div className="space-y-4">
+                        <p className="text-sm text-filmforge-text">Add a text overlay on top of the preview.</p>
+                        <textarea
+                            className="w-full border border-filmforge-border-light rounded px-3 py-2 text-sm resize-none"
+                            rows={3}
+                            value={textValue}
+                            onChange={(e) => setTextValue(e.target.value)}
+                            placeholder="Enter overlay text"
+                        />
+                        <div className="grid grid-cols-3 gap-2 text-xs text-filmforge-text">
+                            {[
+                                { label: 'Top Left', value: 'top-left' },
+                                { label: 'Top', value: 'top-center' },
+                                { label: 'Top Right', value: 'top-right' },
+                                { label: 'Left', value: 'center-left' },
+                                { label: 'Center', value: 'center' },
+                                { label: 'Right', value: 'center-right' },
+                                { label: 'Bottom Left', value: 'bottom-left' },
+                                { label: 'Bottom', value: 'bottom-center' },
+                                { label: 'Bottom Right', value: 'bottom-right' }
+                            ].map(option => (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    onClick={() => setTextPosition(option.value as 'top-left' | 'top-center' | 'top-right' | 'center-left' | 'center' | 'center-right' | 'bottom-left' | 'bottom-center' | 'bottom-right')}
+                                    className={`border border-filmforge-border-light rounded px-2 py-1 ${
+                                        textPosition === option.value ? 'bg-[#1C0F09] text-white' : 'bg-white'
+                                    }`}
+                                >
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
+                        <button
+                            onClick={() =>
+                                window.dispatchEvent(
+                                    new CustomEvent('add-text-overlay', { detail: { text: textValue, position: textPosition } })
+                                )
+                            }
+                            disabled={!textValue.trim()}
+                            className="w-full px-4 py-3 bg-[#1C0F09] text-white rounded-sm hover:bg-[#1C0F09]/90 transition-colors text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                            Add Text Overlay
+                        </button>
+                        <p className="text-xs text-filmforge-text-muted">
+                            Text appears centered over the preview; styling/positioning can be refined later.
                         </p>
                     </div>
                 )}

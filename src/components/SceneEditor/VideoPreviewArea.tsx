@@ -15,6 +15,7 @@ interface VideoPreviewAreaProps {
 
 const VideoPreviewArea: React.FC<VideoPreviewAreaProps> = ({ virtualTimeline, onToggleVideoPreview }) => {
     const { nodes, stateManager } = useCanvas();
+    const [textOverlays, setTextOverlays] = useState<{ id: string; text: string; x: number; y: number }[]>([]);
 
     // Simplified state - only what's needed for display
     const [currentInstruction, setCurrentInstruction] = useState<VideoPlayerInstruction | null>(null);
@@ -63,6 +64,53 @@ const VideoPreviewArea: React.FC<VideoPreviewAreaProps> = ({ virtualTimeline, on
             unsubscribeState();
         };
     }, [virtualTimeline]);
+
+    // Listen for "add text overlay" requests from the inspector
+    useEffect(() => {
+        const handler = (event: Event) => {
+            const custom = event as CustomEvent<{ text?: string; position?: string }>;
+            const incomingText = custom.detail?.text?.trim() || 'Your text here';
+            const position = custom.detail?.position || 'center';
+
+            const getPosition = (pos: string) => {
+                switch (pos) {
+                    case 'top-left':
+                        return { x: 10, y: 10 };
+                    case 'top-center':
+                        return { x: 50, y: 10 };
+                    case 'top-right':
+                        return { x: 90, y: 10 };
+                    case 'center-left':
+                        return { x: 10, y: 50 };
+                    case 'center':
+                        return { x: 50, y: 50 };
+                    case 'center-right':
+                        return { x: 90, y: 50 };
+                    case 'bottom-left':
+                        return { x: 10, y: 90 };
+                    case 'bottom-center':
+                        return { x: 50, y: 90 };
+                    case 'bottom-right':
+                        return { x: 90, y: 90 };
+                    default:
+                        return { x: 50, y: 50 };
+                }
+            };
+
+            const coords = getPosition(position);
+            setTextOverlays([
+                {
+                    id: `text-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    text: incomingText,
+                    x: coords.x,
+                    y: coords.y
+                }
+            ]);
+        };
+
+        window.addEventListener('add-text-overlay', handler);
+        return () => window.removeEventListener('add-text-overlay', handler);
+    }, []);
 
     // Load media URL when instruction changes
     useEffect(() => {
@@ -389,6 +437,27 @@ const VideoPreviewArea: React.FC<VideoPreviewAreaProps> = ({ virtualTimeline, on
             </div>
 
             <div className="relative w-full h-full flex items-center justify-center">
+                {/* Text overlays */}
+                <div className="absolute inset-0 pointer-events-none z-20 overflow-visible">
+                    {textOverlays.map(overlay => (
+                        <div
+                            key={overlay.id}
+                            style={{
+                                position: 'absolute',
+                                top: `${overlay.y}%`,
+                                left: `${overlay.x}%`,
+                                transform: 'translate(-50%, -50%)',
+                                color: 'white',
+                                fontSize: '32px',
+                                fontWeight: 700,
+                                textShadow: '0 2px 12px rgba(0,0,0,0.7)',
+                                whiteSpace: 'nowrap'
+                            }}
+                        >
+                            {overlay.text}
+                        </div>
+                    ))}
+                </div>
                 {mediaUrl && currentInstruction?.clip ? (
                     currentMediaNode?.type === NodeType.VIDEO ? (
                         <video

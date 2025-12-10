@@ -64,6 +64,8 @@ interface TimelineContextType {
   canvas: Canvas;
   nodes: Node[];
   stateManager: SimpleStateManager;
+  textOverlays: { id: string; text: string; x: number; y: number }[];
+  addTextOverlay: () => void;
 
   // CRUD operations
   addMediaFromFile: (file: File) => Promise<string>;
@@ -306,6 +308,11 @@ export const TimelineProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     isSceneEditorVisible,
     toggleSceneEditorVisibility,
     isSceneEditorMode: true // Always in scene editor mode in standalone
+    ,
+    textOverlays: [],
+    addTextOverlay: function (): void {
+      throw new Error('Function not implemented.');
+    }
   };
 
   return (
