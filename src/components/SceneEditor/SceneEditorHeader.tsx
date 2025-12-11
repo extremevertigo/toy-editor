@@ -5,7 +5,8 @@ const SceneEditorHeader: React.FC = () => {
     const { panelVisibility, togglePanel } = useSceneEditorPanel();
 
     const handleExport = () => {
-        alert('Export feature coming soon! This would export your timeline to a video file.');
+        // Let the preview area handle the actual export so it can capture overlays and video
+        window.dispatchEvent(new CustomEvent('scene-editor-export'));
     };
 
     return (

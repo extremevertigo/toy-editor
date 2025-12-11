@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useCanvas } from '../../contexts/TimelineContext';
 import { NodeType, MediaNode } from '../../types/timeline';
 import { Play, Pause, SkipForward, SkipBack, Minimize2, Camera, Upload } from 'lucide-react';
@@ -24,6 +24,7 @@ const VideoPreviewArea: React.FC<VideoPreviewAreaProps> = ({ virtualTimeline, on
     const [globalTime, setGlobalTime] = useState(0);
     const [isVideoLoading, setIsVideoLoading] = useState(false);
     const [isExtractingFrame, setIsExtractingFrame] = useState(false);
+    const [isExporting, setIsExporting] = useState(false);
 
     // Single video ref - no complex state management
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -64,6 +65,121 @@ const VideoPreviewArea: React.FC<VideoPreviewAreaProps> = ({ virtualTimeline, on
             unsubscribeState();
         };
     }, [virtualTimeline]);
+
+    // Export current preview to a WebM file by recording the canvas
+    const startExport = useCallback(async () => {
+        if (!virtualTimeline) return;
+        const video = videoRef.current;
+        if (!video) {
+            toast.error('No video available to export');
+            return;
+        }
+
+        const totalDuration = virtualTimeline.getTotalDuration();
+        if (!totalDuration) {
+            toast.error('Nothing to export');
+            return;
+        }
+
+        if (isExporting) return;
+
+        try {
+            setIsExporting(true);
+            toast.info('Export started…');
+
+            // Ensure we start from the beginning
+            virtualTimeline.setCurrentTime(0);
+            virtualTimeline.setPlaying(true);
+
+            // Prepare canvas for recording
+            const width = video.videoWidth || 1280;
+            const height = video.videoHeight || 720;
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                throw new Error('Unable to create canvas context for export');
+            }
+
+            // Capture stream from canvas
+            const stream = canvas.captureStream(30);
+            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+                ? 'video/webm;codecs=vp9'
+                : 'video/webm';
+            const recorder = new MediaRecorder(stream, { mimeType });
+            const chunks: BlobPart[] = [];
+
+            recorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) {
+                    chunks.push(e.data);
+                }
+            };
+
+            const recordingComplete = new Promise<Blob>((resolve) => {
+                recorder.onstop = () => {
+                    resolve(new Blob(chunks, { type: mimeType }));
+                };
+            });
+
+            recorder.start();
+
+            const startTime = performance.now();
+            const drawFrame = () => {
+                if (!ctx || !video) return;
+
+                // Draw current video frame
+                if (video.readyState >= 2) {
+                    ctx.drawImage(video, 0, 0, width, height);
+                }
+
+                // Draw text overlays (simple white text with shadow)
+                textOverlays.forEach((overlay) => {
+                    const x = (overlay.x / 100) * width;
+                    const y = (overlay.y / 100) * height;
+                    ctx.save();
+                    ctx.font = '32px Inter, system-ui, sans-serif';
+                    ctx.fillStyle = 'white';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(0,0,0,0.7)';
+                    ctx.shadowBlur = 12;
+                    ctx.fillText(overlay.text, x, y);
+                    ctx.restore();
+                });
+
+                const elapsedSeconds = (performance.now() - startTime) / 1000;
+                if (elapsedSeconds < totalDuration) {
+                    requestAnimationFrame(drawFrame);
+                } else {
+                    virtualTimeline.setPlaying(false);
+                    recorder.stop();
+                }
+            };
+
+            requestAnimationFrame(drawFrame);
+
+            const blob = await recordingComplete;
+            const url = URL.createObjectURL(blob);
+
+            // Trigger download
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'scene-export.webm';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            toast.success('Export complete! Downloading scene-export.webm');
+        } catch (error) {
+            console.error('Export failed:', error);
+            toast.error('Failed to export video');
+        } finally {
+            virtualTimeline.setPlaying(false);
+            setIsExporting(false);
+        }
+    }, [virtualTimeline, isExporting, textOverlays]);
 
     // Listen for "add text overlay" requests from the inspector
     useEffect(() => {
@@ -111,6 +227,18 @@ const VideoPreviewArea: React.FC<VideoPreviewAreaProps> = ({ virtualTimeline, on
         window.addEventListener('add-text-overlay', handler);
         return () => window.removeEventListener('add-text-overlay', handler);
     }, []);
+
+    // Listen for export requests from the header
+    useEffect(() => {
+        const handleExport = () => {
+            if (!isExporting) {
+                startExport();
+            }
+        };
+
+        window.addEventListener('scene-editor-export', handleExport);
+        return () => window.removeEventListener('scene-editor-export', handleExport);
+    }, [isExporting, startExport]);
 
     // Load media URL when instruction changes
     useEffect(() => {
@@ -413,6 +541,19 @@ const VideoPreviewArea: React.FC<VideoPreviewAreaProps> = ({ virtualTimeline, on
 
     return (
         <div className="video-preview-area relative">
+            {/* Export overlay */}
+            {isExporting && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+                    <div className="bg-white rounded-md px-4 py-3 shadow-lg flex flex-col items-center gap-2 w-64 text-center">
+                        <div className="w-8 h-8 border-2 border-gray-300 border-t-black rounded-full animate-spin" />
+                        <p className="text-sm text-filmforge-text">Exporting preview…</p>
+                        <p className="text-xs text-filmforge-text-secondary">
+                            Keep this tab open while we render your clip.
+                        </p>
+                    </div>
+                </div>
+            )}
+
             {/* Top-right controls */}
             <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
                 {/* Extract Frame button - only show for video clips */}
