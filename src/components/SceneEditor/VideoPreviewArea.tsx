@@ -155,12 +155,6 @@ const VideoPreviewArea: React.FC<VideoPreviewAreaProps> = ({ virtualTimeline, on
 
         loadMediaUrl();
 
-        return () => {
-            // Clean up any blob URLs
-            if (mediaUrl && mediaUrl.startsWith('blob:')) {
-                URL.revokeObjectURL(mediaUrl);
-            }
-        };
     }, [currentInstruction?.clip?.id, nodes]);
 
     // Get the current media node
