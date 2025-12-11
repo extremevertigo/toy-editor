@@ -142,9 +142,7 @@ const SceneEditorInspector: React.FC = () => {
                         >
                             Add Text Overlay
                         </button>
-                        <p className="text-xs text-filmforge-text-muted">
-                            Text appears centered over the preview; styling/positioning can be refined later.
-                        </p>
+                        
                     </div>
                 )}
             </div>

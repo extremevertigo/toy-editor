@@ -26,6 +26,26 @@ const SceneEditorRightPanel: React.FC = () => {
                         </div>
                     </div>
 
+                    {/* Transitions Section */}
+                    <div>
+                        <label className="block text-xs font-medium text-filmforge-text-secondary mb-2">
+                            Transitions
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                className="w-full px-3 py-2 text-sm border border-filmforge-border-light rounded hover:bg-gray-100 transition-colors text-filmforge-text"
+                            >
+                                Fade In
+                            </button>
+                            <button
+                                type="button"
+                                className="w-full px-3 py-2 text-sm border border-filmforge-border-light rounded hover:bg-gray-100 transition-colors text-filmforge-text"
+                            >
+                                Fade Out
+                            </button>
+                        </div>
+                    </div>
 
                     {/* Future properties will be added here */}
                     <div className="text-center text-filmforge-text-secondary mt-8">
